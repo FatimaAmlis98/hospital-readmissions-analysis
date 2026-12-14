@@ -1,7 +1,10 @@
 # Hospital Readmissions: Which Hospitals Readmit Too Many Patients, and Where Should Help Go?
 
-> **Key finding:** see [`reports/executive_summary.md`](reports/executive_summary.md). It is regenerated from the data
-> every time the pipeline runs. The headline result is copied here after each run.
+> **Key finding:** across 2,804 US hospitals, excess readmissions are concentrated. The worst 10% of hospitals
+> produce about **41% of all estimated excess readmissions**, and heart failure and pneumonia account for 77% of
+> it. A hospital's **star rating** (rho = -0.42) and **state** explain far more of the gap than ownership or size.
+> Quality-improvement money should go to specific low-rated hospitals and to heart failure and pneumonia care, not be
+> spread across hospital categories. Full brief: [`reports/executive_summary.md`](reports/executive_summary.md).
 
 An end-to-end healthcare analytics project on public CMS Hospital Compare data: automated download, a logged
 cleaning pipeline, Plotly exploratory analysis, non-parametric hypothesis tests with effect sizes and confidence
@@ -29,13 +32,15 @@ python run_all.py
 
 That downloads the latest CMS files, cleans them, makes the charts, runs the tests, writes the reports and
 executes both notebooks. About 2 to 4 minutes on a laptop. Use `python run_all.py --skip-download` to rerun on
-files you already have, and `python -m pytest -q` to run the smoke test.
+files you already have, and `python -m pytest -q` to run the smoke test. If CMS blocks the automatic download,
+save the two CSVs from the dataset pages (Download button) into your Downloads folder and the script picks them up.
 
 ## Deliverables
 
 | File | What it is |
 |---|---|
 | [`reports/executive_summary.md`](reports/executive_summary.md) | One-page brief: findings, 3 recommendations, limitations |
+| [`reports/auto_summary.md`](reports/auto_summary.md) | Machine-drafted brief, regenerated on every run (compare after a data refresh) |
 | [`reports/stats_summary.md`](reports/stats_summary.md) | Every test: hypothesis, statistic, p, Holm p, effect size + 95% CI, conclusion; post-hoc pairs; adjusted model |
 | [`reports/cleaning_log.md`](reports/cleaning_log.md) | Every cleaning rule with row counts before and after |
 | [`notebooks/01_eda.ipynb`](notebooks/01_eda.ipynb) | Exploratory analysis with Plotly |
@@ -48,6 +53,7 @@ files you already have, and `python -m pytest -q` to run the smoke test.
 | Hospital Readmissions Reduction Program | `9n3s-kdb3` | hospital x condition | Excess Readmission Ratio (outcome), discharges, predicted/expected rates |
 | Hospital General Information | `xubh-q36u` | hospital | Ownership, type, emergency services, star rating, readmission measures worse than national |
 
+Run used here: HRRP FY2026 (discharges July 2021 to June 2024) and Hospital General Information (October 2026).
 Source: [CMS Provider Data Catalog](https://data.cms.gov/provider-data/). `src/download.py` asks the CMS API for
 each dataset's current file, so the project picks up new releases. Raw files are not committed.
 

@@ -44,7 +44,7 @@ def main() -> None:
             print(f"  running {nb.name}")
             subprocess.run([sys.executable, "-m", "jupyter", "nbconvert", "--to", "notebook",
                             "--execute", "--inplace", str(nb)], check=True)
-    print("\nDone. Start with reports/executive_summary.md")
+    print("\nDone. See reports/stats_summary.md and reports/auto_summary.md")
 
 
 if __name__ == "__main__":

@@ -304,6 +304,7 @@ def hospital_level(hrrp: pd.DataFrame, general: pd.DataFrame, log: CleaningLog) 
     # Size proxy. The general-information file has no bed count, so we use
     # total HRRP discharges (Medicare volume for the six conditions) and cut it
     # into quartiles. ASSUMPTION: volume tracks hospital size reasonably well.
+    n_nosize = int(merged["total_discharges"].isna().sum())
     merged["size_band"] = pd.qcut(
         merged["total_discharges"].rank(method="first"), 4,
         labels=["Q1 smallest", "Q2", "Q3", "Q4 largest"])
@@ -317,7 +318,8 @@ def hospital_level(hrrp: pd.DataFrame, general: pd.DataFrame, log: CleaningLog) 
             len(merged), len(merged),
             "Size is a volume proxy (no bed count in file). Worse-than-national uses CMS's "
             "count of readmission measures worse than national.",
-            f"worse than national: {int(merged['worse_than_national'].sum()):,} hospitals")
+            f"worse than national: {int(merged['worse_than_national'].sum()):,} hospitals; "
+            f"{n_nosize:,} hospitals have every discharge count suppressed by CMS, so no size band")
     return merged
 
 

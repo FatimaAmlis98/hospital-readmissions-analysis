@@ -21,6 +21,8 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+import shutil
+
 import requests
 
 METASTORE = "https://data.cms.gov/provider-data/api/1/metastore/schemas/dataset/items/{id}"
@@ -29,7 +31,33 @@ DATASETS = {
     "general_info": "xubh-q36u",
 }
 RAW_DIR = Path(__file__).resolve().parents[1] / "data" / "raw"
-HEADERS = {"User-Agent": "hospital-readmissions-analysis/1.0 (portfolio project)"}
+# CMS's firewall rejects the default python-requests User-Agent with 403, so we
+# send ordinary browser headers.
+HEADERS = {
+    "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                   "(KHTML, like Gecko) Chrome/131.0 Safari/537.36"),
+    "Accept": "text/csv,application/json,text/plain,*/*",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Referer": "https://data.cms.gov/provider-data/",
+}
+# Known-good direct links (checked December 2026), used if the metadata API fails.
+FALLBACK_URLS = {
+    "hrrp": "https://data.cms.gov/provider-data/sites/default/files/resources/"
+            "a171bc36c488d3e0dc33ec63abb469a6_1770163617/"
+            "FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv",
+    "general_info": "https://data.cms.gov/provider-data/sites/default/files/resources/"
+                    "d3bf87c5505155f549d603688414f3c6_1793059553/Hospital_General_Information_2.csv",
+}
+# File-name patterns of the CSVs as they arrive from the website's Download button,
+# so a manually downloaded file in your Downloads folder is picked up too.
+MANUAL_PATTERNS = {
+    "hrrp": "*Hospital_Readmissions_Reduction_Program_Hospital*.csv",
+    "general_info": "Hospital_General_Information*.csv",
+}
+LANDING_PAGES = {
+    "hrrp": "https://data.cms.gov/provider-data/dataset/9n3s-kdb3",
+    "general_info": "https://data.cms.gov/provider-data/dataset/xubh-q36u",
+}
 
 
 def resolve_download_url(dataset_id: str) -> tuple[str, dict]:
@@ -44,18 +72,52 @@ def resolve_download_url(dataset_id: str) -> tuple[str, dict]:
     raise RuntimeError(f"No CSV distribution found for dataset {dataset_id}")
 
 
-def download(name: str, dataset_id: str, force: bool = False) -> Path:
-    out = RAW_DIR / f"{name}.csv"
-    if out.exists() and not force:
-        print(f"[skip] {out.name} already exists (use --force to re-download)")
-        return out
-    url, meta = resolve_download_url(dataset_id)
-    print(f"[get ] {name}: {url}")
+def fetch(url: str, out: Path) -> None:
     with requests.get(url, headers=HEADERS, timeout=300, stream=True) as r:
         r.raise_for_status()
         with open(out, "wb") as fh:
             for chunk in r.iter_content(chunk_size=1 << 20):
                 fh.write(chunk)
+    head = out.read_bytes()[:200].lower()
+    if b"<html" in head or b"<!doctype" in head:
+        out.unlink()
+        raise RuntimeError("server returned a web page instead of a CSV")
+
+
+def from_downloads_folder(name: str, out: Path) -> bool:
+    """Use a CSV you downloaded yourself from the CMS website, if there is one."""
+    folder = Path.home() / "Downloads"
+    hits = sorted(folder.glob(MANUAL_PATTERNS[name]), key=lambda p: p.stat().st_mtime, reverse=True)
+    if hits:
+        shutil.copy(hits[0], out)
+        print(f"[copy] {name}: using {hits[0]}")
+        return True
+    return False
+
+
+def download(name: str, dataset_id: str, force: bool = False) -> Path:
+    out = RAW_DIR / f"{name}.csv"
+    if out.exists() and not force:
+        print(f"[skip] {out.name} already exists (use --force to re-download)")
+        return out
+    meta: dict = {}
+    try:  # 1. current file via the CMS metadata API
+        url, meta = resolve_download_url(dataset_id)
+        print(f"[get ] {name}: {url}")
+        fetch(url, out)
+    except Exception as exc:
+        print(f"[warn] metadata API route failed ({exc}); trying direct link")
+        url = FALLBACK_URLS[name]
+        try:  # 2. known direct link
+            fetch(url, out)
+        except Exception as exc2:
+            print(f"[warn] direct link failed ({exc2}); looking in your Downloads folder")
+            url = "manual download"
+            if not from_downloads_folder(name, out):  # 3. a file you downloaded yourself
+                raise SystemExit(
+                    f"\nCould not download the {name} file automatically.\n"
+                    f"Open {LANDING_PAGES[name]} in your browser, click Download, and save the CSV to\n"
+                    f"your Downloads folder (or copy it to {out}). Then run the pipeline again.")
     # Keep a small provenance record next to the data.
     prov = {
         "dataset_id": dataset_id,

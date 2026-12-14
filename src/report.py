@@ -1,9 +1,11 @@
 """Turn test results into the two written deliverables:
 
   reports/stats_summary.md      every test in one table, plus post-hoc and the adjusted model
-  reports/executive_summary.md  one-page brief with recommendations and limitations
+  reports/auto_summary.md       machine-drafted brief, regenerated from the numbers on every run
 
-Both are generated from the numbers, so they always match the data you ran.
+reports/executive_summary.md is the analyst-edited one-pager. It was written from
+auto_summary.md and stats_summary.md and is not overwritten by the pipeline, so
+compare it with auto_summary.md after a rerun on newer CMS data.
 """
 from __future__ import annotations
 
@@ -223,5 +225,5 @@ def executive_markdown(res: dict, hrrp: pd.DataFrame) -> str:
 
 def run(res: dict, hrrp: pd.DataFrame, reports_dir: Path = REPORTS) -> None:
     (reports_dir / "stats_summary.md").write_text(stats_markdown(res), encoding="utf-8")
-    (reports_dir / "executive_summary.md").write_text(executive_markdown(res, hrrp), encoding="utf-8")
-    print("Wrote reports/stats_summary.md and reports/executive_summary.md")
+    (reports_dir / "auto_summary.md").write_text(executive_markdown(res, hrrp), encoding="utf-8")
+    print("Wrote reports/stats_summary.md and reports/auto_summary.md")

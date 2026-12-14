@@ -2,8 +2,8 @@
 REM One-click setup and run on Windows. Double-click this file, or run it from a terminal.
 cd /d "%~dp0"
 if not exist .venv (
-  echo Creating virtual environment...
-  python -m venv .venv || (echo Python not found. Install Python 3.11+ from python.org and tick "Add to PATH". & pause & exit /b 1)
+  echo Creating virtual environment with Python 3.12...
+  py -3.12 -m venv .venv || (echo Python 3.12 not found. Install it from python.org, then run this again. & pause & exit /b 1)
 )
 .venv\Scripts\python -m pip install --upgrade pip -q
 .venv\Scripts\python -m pip install -r requirements.txt -q

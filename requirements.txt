@@ -1,0 +1,10 @@
+pandas>=2.1
+numpy>=1.26
+scipy>=1.11
+statsmodels>=0.14
+plotly>=5.18
+kaleido==0.2.1
+requests>=2.31
+jupyter>=1.0
+nbconvert>=7.0
+ipykernel>=6.0

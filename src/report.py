@@ -110,7 +110,9 @@ def executive_markdown(res: dict, hrrp: pd.DataFrame) -> str:
     share_above = (hosp["mean_err"] > 1).mean()
 
     own = tests["T1"]["_rates"]
-    worst_own, best_own = own.index[0], own.index[-1]
+    own_med = (hosp.groupby("ownership")["mean_err"].agg(["median", "size"])
+               .query("size >= 20")["median"].sort_values(ascending=False))
+    worst_own = own_med.index[0]  # highest median readmission ratio (T2)
     size = hosp.groupby("size_band", observed=True)["worse_than_national"].mean()
     size_med = hosp.groupby("size_band", observed=True)["mean_err"].median()
     st = (hosp.groupby("state").agg(med=("mean_err", "median"), n=("mean_err", "size"),
@@ -141,9 +143,10 @@ def executive_markdown(res: dict, hrrp: pd.DataFrame) -> str:
     findings = [
         f"**{share_worse:.0%} of {n_h:,} hospitals** have at least one readmission measure worse than the national "
         f"rate, and {share_above:.0%} readmit more patients than CMS expects overall (ERR > 1).",
-        (f"**Ownership matters, modestly.** {worst_own} hospitals are most often worse than national "
-         f"({own.iloc[0]:.0%}) vs {own.iloc[-1]:.0%} for {best_own} "
-         f"(Cramér's V = {tests['T1']['effect']:.2f}, Holm p {fmt_p(tests['T1']['p_holm'])})."
+        (f"**Ownership matters, modestly.** Share worse than national: "
+         + "; ".join(f"{k} {v:.0%}" for k, v in own.items())
+         + f" (Cramér's V = {tests['T1']['effect']:.2f}, Holm p {fmt_p(tests['T1']['p_holm'])}). "
+         f"Median readmission ratio is highest for {worst_own} hospitals ({own_med.iloc[0]:.3f})."
          if sig("T1") else
          f"**Ownership is not a reliable signal** once tests are corrected (Holm p {fmt_p(tests['T1']['p_holm'])})."),
         (f"**Volume matters.** The largest-volume quartile is worse than national {size.iloc[-1]:.0%} of the time vs "
@@ -174,8 +177,8 @@ def executive_markdown(res: dict, hrrp: pd.DataFrame) -> str:
         ("Use state and ownership to choose regions and partners",
          (f"Start in {', '.join(top_states.index[:3])}, where median ratios are highest. " if sig("T5") else
           "State differences are not reliable, so choose regions by where top-decile hospitals cluster. ")
-         + (f"Within those regions, prioritise {worst_own} hospitals, which are flagged worse than national most "
-            "often. " if sig("T1") else "Ownership is not a reliable signal, so do not target by ownership. ")
+         + (f"Within those regions, look first at {worst_own} hospitals, which have the highest median "
+            "readmission ratio. " if sig("T2") else "Ownership is not a reliable signal, so do not target by ownership. ")
          + ("Pair struggling hospitals with high-star peers for learning collaboratives, since star rating and "
             "readmissions move together. " if sig("T6") and rho["effect"] < 0 else "")
          + "Evidence: T1, T5, T6 and the adjusted model."),

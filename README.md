@@ -1,5 +1,9 @@
 # Hospital Readmissions: Which Hospitals Readmit Too Many Patients, and Where Should Help Go?
 
+[![tests](https://github.com/FatimaAmlis98/hospital-readmissions-analysis/actions/workflows/tests.yml/badge.svg)](https://github.com/FatimaAmlis98/hospital-readmissions-analysis/actions/workflows/tests.yml)
+![Python](https://img.shields.io/badge/Python-3.12-blue)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 > **Key finding:** across 2,804 US hospitals, excess readmissions are concentrated. The worst 10% of hospitals
 > produce about **41% of all estimated excess readmissions**, and heart failure and pneumonia account for 77% of
 > it. A hospital's **star rating** (rho = -0.42) and **state** explain far more of the gap than ownership or size.
@@ -104,10 +108,14 @@ data/clean/      analysis-ready tables (git-ignored, rebuilt by run_all.py)
 notebooks/       01_eda.ipynb, 02_statistical_tests.ipynb
 src/             download.py, clean.py, eda.py, stats_tests.py, report.py
 reports/         executive_summary.md, stats_summary.md, cleaning_log.md, figures/
-tests/           smoke test on fake CMS-shaped data
+tests/           smoke test on fake CMS-shaped data (runs in CI)
 run_all.py       one-command pipeline
 ```
 
 ## Tools
 
 Python, pandas, SciPy, statsmodels, Plotly, Jupyter.
+
+## Licence
+
+Code: [MIT](LICENSE). Data: CMS Provider Data Catalog (US government public data); raw files are downloaded, not redistributed.

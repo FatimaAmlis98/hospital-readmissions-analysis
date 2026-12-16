@@ -27,9 +27,9 @@ to heart failure and pneumonia care, not be spread across hospital categories.
    quartile). Yet large hospitals are flagged "worse than national" far more often (80% vs 56%). That is a
    precision effect: with more patients, a small excess becomes statistically detectable. **Do not use CMS's
    "worse than national" flag alone to compare hospitals of different sizes.**
-5. **Heart failure and pneumonia carry the burden.** They have the highest readmission rates (median predicted
-   19.3% and 15.4%). Together they account for 77% of estimated excess readmissions (4,856 and 4,525 out of
-   12,245 over the three-year period).
+5. **Heart failure and pneumonia carry the burden.** Heart failure has the highest readmission rate (median
+   predicted 19.3%; COPD 17.9%, pneumonia 15.4%), and the two conditions together account for 77% of estimated
+   excess readmissions (4,856 and 4,525 out of 12,245 over the three-year period).
 
 ## Recommendations
 
@@ -57,7 +57,7 @@ to heart failure and pneumonia care, not be spread across hospital categories.
 - **Suppression.** Ratios with fewer than 25 cases are hidden, and 343 hospitals have every discharge count
   suppressed. Small hospitals are therefore under-represented.
 - **Size is a proxy.** The data has no bed count, so we use Medicare discharge volume for the six conditions.
-- **Excess readmissions are estimates.** We approximate them as (ratio − 1) × discharges × expected rate, only
-  where CMS reports discharges.
+- **Excess readmissions are estimates.** We approximate them as (ratio − 1) × discharges × expected rate, summed
+  over hospital-condition pairs with a ratio above 1, only where CMS reports discharges.
 - **Large sample.** With 2,800 hospitals, almost every test is "significant". Read the effect sizes: most are
   small, and only star rating and state reach a medium effect.

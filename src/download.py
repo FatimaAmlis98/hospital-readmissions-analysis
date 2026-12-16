@@ -31,15 +31,18 @@ DATASETS = {
     "general_info": "xubh-q36u",
 }
 RAW_DIR = Path(__file__).resolve().parents[1] / "data" / "raw"
-# CMS's firewall rejects the default python-requests User-Agent with 403, so we
-# send ordinary browser headers.
-HEADERS = {
+# CMS's firewall (Akamai) accepts or rejects requests by User-Agent, and which
+# one it accepts differs between networks: from some it returns 403 to browser
+# headers, from others to the python-requests default. So each request tries
+# these header sets in turn and keeps the first one that is not refused.
+BROWSER = {
     "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                    "(KHTML, like Gecko) Chrome/131.0 Safari/537.36"),
     "Accept": "text/csv,application/json,text/plain,*/*",
     "Accept-Language": "en-US,en;q=0.9",
     "Referer": "https://data.cms.gov/provider-data/",
 }
+HEADER_SETS = [{}, {"User-Agent": "curl/8.5.0", "Accept": "*/*"}, BROWSER]
 # Known-good direct links (checked December 2026), used if the metadata API fails.
 FALLBACK_URLS = {
     "hrrp": "https://data.cms.gov/provider-data/sites/default/files/resources/"
@@ -60,10 +63,20 @@ LANDING_PAGES = {
 }
 
 
+def get(url: str, **kwargs) -> requests.Response:
+    """GET with each header set in turn; return the first response that is not a 403."""
+    for headers in HEADER_SETS:
+        resp = requests.get(url, headers=headers, **kwargs)
+        if resp.status_code != 403:
+            break
+        resp.close()
+    resp.raise_for_status()
+    return resp
+
+
 def resolve_download_url(dataset_id: str) -> tuple[str, dict]:
     """Ask the CMS metastore for the dataset's current CSV download URL."""
-    resp = requests.get(METASTORE.format(id=dataset_id), headers=HEADERS, timeout=60)
-    resp.raise_for_status()
+    resp = get(METASTORE.format(id=dataset_id), timeout=60)
     meta = resp.json()
     for dist in meta.get("distribution", []):
         url = dist.get("downloadURL") or dist.get("data", {}).get("downloadURL")
@@ -73,8 +86,7 @@ def resolve_download_url(dataset_id: str) -> tuple[str, dict]:
 
 
 def fetch(url: str, out: Path) -> None:
-    with requests.get(url, headers=HEADERS, timeout=300, stream=True) as r:
-        r.raise_for_status()
+    with get(url, timeout=300, stream=True) as r:
         with open(out, "wb") as fh:
             for chunk in r.iter_content(chunk_size=1 << 20):
                 fh.write(chunk)
